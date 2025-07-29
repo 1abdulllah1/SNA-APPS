@@ -81,11 +81,11 @@ app.use(cookieParser());
 // Middleware to parse incoming request bodies as JSON.
 // This is essential for handling POST/PUT requests with JSON payloads (e.g., login, registration).
 // It populates req.body with the parsed JSON data.
-app.use(express.json());
+app.use(express.json({limit: '20mb'}));
 
 // Middleware to parse incoming request bodies as URL-encoded data.
 // Useful for traditional HTML form submissions. `extended: true` allows for rich objects and arrays.
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // Custom Request Logger Middleware
 // Logs details of each incoming HTTP request to the console. Useful for debugging.

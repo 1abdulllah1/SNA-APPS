@@ -13,7 +13,7 @@
     <!-- Chart.js for performance graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Feather Icons for a clean icon set -->
-    <!-- Moved this script to the end of body for better loading -->
+    <script src="https://unpkg.com/feather-icons"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -25,354 +25,780 @@
         }
         .interactive-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
         }
-        .message {
-            padding: 10px 15px;
-            border-radius: 8px;
-            margin-bottom: 1rem;
+        /* Styles for the navigation */
+        header {
+            background-color: #ffffff;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        nav {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1a237e;
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .nav-link {
+            color: #555;
+            text-decoration: none;
             font-weight: 500;
-            text-align: center;
+            padding: 0.5rem 0.8rem;
+            border-radius: 6px;
+            transition: all 0.3s ease;
         }
-        .success-message {
-            background-color: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
+        .nav-link:hover, .nav-link.active {
+            background-color: #e0e7ff;
+            color: #1a237e;
         }
-        .error-message {
-            background-color: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+
+        /* Mobile menu styles */
+        .mobile-menu-button {
+            display: none; /* Hidden on desktop */
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: #1a237e;
         }
-        .info-message {
-            background-color: #d1ecf1;
-            color: #0c5460;
-            border: 1px solid #bee5eb;
-        }
-        .hidden {
-            display: none;
-        }
-        /* Added for Chart.js responsiveness */
-        #performanceChartContainer {
-            position: relative;
-            height: 40vh; /* Adjust as needed, but give it a fixed height */
+        .mobile-menu {
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            background-color: #ffffff;
+            position: absolute;
+            top: 60px; /* Adjust based on header height */
+            left: 0;
             width: 100%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 999;
+            padding: 1rem 0;
+        }
+        .mobile-menu.open {
+            display: flex;
+        }
+        .mobile-menu .nav-link {
+            padding: 1rem 20px;
+            width: 100%;
+            text-align: left;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; /* Hide desktop nav links */
+            }
+            .mobile-menu-button {
+                display: block; /* Show mobile menu button */
+            }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
-    <header class="bg-white shadow-sm sticky top-0 z-50">
-        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex-shrink-0">
-                    <a href="/dashboard.html" class="text-2xl font-bold text-indigo-600">SNA CBT System</a>
-                </div>
-                <div class="hidden md:block">
-                    <ul class="ml-10 flex items-center space-x-4" id="navLinks">
-                        <!-- Navigation links will be dynamically inserted here by JS -->
-                    </ul>
-                </div>
-                <div class="md:hidden">
-                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500">
-                        <span class="sr-only">Open main menu</span>
-                        <i data-feather="menu"></i>
-                    </button>
-                </div>
-            </div>
-        </nav>
-        <!-- Mobile menu, show/hide based on menu state. -->
-        <div class="md:hidden hidden" id="mobile-menu">
-            <ul class="px-2 pt-2 pb-3 space-y-1 sm:px-3" id="mobileNavLinks">
-                <!-- Mobile nav links will be inserted here -->
+<body>
+    <header>
+        <nav>
+            <a href="/dashboard.html" class="logo">SNA CBT System</a>
+            <ul class="nav-links" id="navLinksContainer">
+                <!-- Navigation links will be dynamically inserted here by JS -->
             </ul>
-        </div>
+            <button id="mobile-menu-button" class="mobile-menu-button">&#9776;</button>
+        </nav>
+        <div id="mobile-menu" class="mobile-menu"></div>
     </header>
 
-    <main class="flex-grow container mx-auto px-4 py-8">
-        <div id="pageMessage" class="message hidden"></div>
+    <main class="p-6">
+        <div id="loadingMessage" class="text-center text-gray-600 text-lg mt-10">Loading dashboard...</div>
+        <div id="errorMessage" class="text-center text-red-600 text-lg mt-10 hidden"></div>
 
-        <h1 class="text-3xl font-bold text-gray-900 mb-6">Dashboard</h1>
+        <!-- Admin Dashboard -->
+        <section id="adminDashboard" class="hidden max-w-7xl mx-auto py-8 px-4">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center">Admin Dashboard</h1>
 
-        <!-- User Info and Quick Stats -->
-        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white p-6 rounded-xl shadow-md interactive-card">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Welcome, <span id="usernameDisplay"></span>!</h2>
-                <p class="text-gray-600">Role: <span id="userRoleDisplay"></span></p>
-                <p class="text-gray-600" id="userFullNameDisplay"></p> <!-- Added for full name -->
-                <p class="text-gray-600" id="userClassLevelDisplay"></p>
-                <p class="text-gray-600" id="userAdmissionNumberDisplay"></p>
-                <p class="text-gray-600" id="userDepartmentDisplay"></p> <!-- Added for department -->
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="users" class="w-12 h-12 text-indigo-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="adminTotalUsers">0</h2>
+                    <p class="text-gray-500">Total Users</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="book-open" class="w-12 h-12 text-green-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="adminTotalSubjects">0</h2>
+                    <p class="text-gray-500">Total Subjects</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="file-text" class="w-12 h-12 text-red-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="adminTotalExams">0</h2>
+                    <p class="text-gray-500">Total Exams</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="award" class="w-12 h-12 text-yellow-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="adminTotalClasses">0</h2>
+                    <p class="text-gray-500">Total Class Levels</p>
+                </div>
             </div>
 
-            <div class="bg-white p-6 rounded-xl shadow-md interactive-card">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Your Performance Summary</h2>
-                <p class="text-gray-600">Exams Taken: <span id="totalExamsTaken">0</span></p>
-                <p class="text-gray-600">Exams Passed: <span id="examsPassed">0</span></p>
-                <p class="text-gray-600">Highest Score: <span id="highestScore">0%</span></p>
-                <p class="text-gray-600">Total Questions Answered: <span id="totalQuestionsAnswered">0</span></p>
-            </div>
+            <!-- Manage Exams Section (Admin/Teacher Shared) -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-10">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Manage Exams</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="form-group">
+                        <label for="subjectFilter" class="block text-sm font-medium text-gray-700">Filter by Subject</label>
+                        <select id="subjectFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="">All Subjects</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="classLevelFilter" class="block text-sm font-medium text-gray-700">Filter by Class Level</label>
+                        <select id="classLevelFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="">All Class Levels</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button id="applyFilterBtn" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition duration-300">Apply Filters</button>
+                        <button id="clearFilterBtn" class="w-full bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition duration-300">Clear Filters</button>
+                    </div>
+                </div>
 
-            <!-- Admin specific stats card -->
-            <div id="adminStatsCard" class="bg-white p-6 rounded-xl shadow-md interactive-card hidden">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">System Overview</h2>
-                <p class="text-gray-600">Total Users: <span id="adminTotalUsers">0</span></p>
-                <p class="text-gray-600">Total Exams: <span id="adminTotalExams">0</span></p>
-                <p class="text-gray-600">Total Subjects: <span id="adminTotalSubjects">0</span></p>
-                <p class="text-gray-600">Total Class Levels: <span id="adminTotalClassLevels">0</span></p>
-                <p class="text-gray-600">Total Classes: <span id="adminTotalClasses">0</span></p>
-                <button id="viewAllStudentResultsBtn" class="mt-4 w-full bg-indigo-500 text-white py-2 px-4 rounded-md hover:bg-indigo-600 transition duration-300">View All Student Results</button>
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-700">Available Exams</h3>
+                    <div class="flex space-x-2">
+                        <a href="/create-exam.html" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition duration-300 flex items-center">
+                            <i data-feather="plus" class="w-4 h-4 mr-2"></i> Create New Exam
+                        </a>
+                        <button id="viewAllStudentResultsBtn" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition duration-300 flex items-center">
+                            <i data-feather="bar-chart-2" class="w-4 h-4 mr-2"></i> View All Student Results
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Exams Table -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-md">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-200">
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Title</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Subject</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Class Level</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Type</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Duration</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Status</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="examsTableBody">
+                            <!-- Exam rows will be loaded here -->
+                            <tr><td colspan="7" class="text-center py-4 text-gray-500">No exams available.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
-        <!-- Performance Graph (for students) -->
-        <section id="performanceGraphSection" class="bg-white p-6 rounded-xl shadow-md mb-8 hidden">
-            <h2 class="text-xl font-semibold text-gray-800 mb-4">Your Recent Exam Performance</h2>
-            <div id="performanceChartContainer">
-                <canvas id="performanceChart"></canvas>
+        <!-- Teacher Dashboard -->
+        <section id="teacherDashboard" class="hidden max-w-7xl mx-auto py-8 px-4">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center">Teacher Dashboard</h1>
+
+            <!-- Teacher Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="file-text" class="w-12 h-12 text-indigo-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="teacherTotalExams">0</h2>
+                    <p class="text-gray-500">Exams Created</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="users" class="w-12 h-12 text-green-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="teacherTotalStudentsTaken">0</h2>
+                    <p class="text-gray-500">Students Taken My Exams</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="check-circle" class="w-12 h-12 text-blue-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="teacherTotalSubmissions">0</h2>
+                    <p class="text-gray-500">Total Submissions</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center interactive-card">
+                    <i data-feather="trending-up" class="w-12 h-12 text-yellow-500 mx-auto mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-800" id="teacherAverageScore">0%</h2>
+                    <p class="text-gray-500">Average Score (My Exams)</p>
+                </div>
+            </div>
+
+            <!-- Manage Exams Section (Teacher specific, shares table with Admin for now) -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-10">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">My Exams</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="form-group">
+                        <label for="teacherSubjectFilter" class="block text-sm font-medium text-gray-700">Filter by Subject</label>
+                        <select id="teacherSubjectFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="">All Subjects</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="teacherClassLevelFilter" class="block text-sm font-medium text-gray-700">Filter by Class Level</label>
+                        <select id="teacherClassLevelFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="">All Class Levels</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button id="teacherApplyFilterBtn" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition duration-300">Apply Filters</button>
+                        <button id="teacherClearFilterBtn" class="w-full bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition duration-300">Clear Filters</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-700">Exams I Created</h3>
+                    <div class="flex space-x-2">
+                        <a href="/create-exam.html" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition duration-300 flex items-center">
+                            <i data-feather="plus" class="w-4 h-4 mr-2"></i> Create New Exam
+                        </a>
+                        <button id="teacherViewAllStudentResultsBtn" class="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition duration-300 flex items-center">
+                            <i data-feather="bar-chart-2" class="w-4 h-4 mr-2"></i> View My Students' Results
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Exams Table (re-using the same ID for simplicity, but content will be teacher-filtered) -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-md">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-200">
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Title</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Subject</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Class Level</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Type</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Duration</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Status</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacherExamsTableBody">
+                            <!-- Exam rows will be loaded here, filtered by teacher -->
+                            <tr><td colspan="7" class="text-center py-4 text-gray-500">No exams created by you.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
-        <!-- Available Exams Section -->
-        <section class="bg-white p-6 rounded-xl shadow-md">
-            <h2 class="text-xl font-semibold text-gray-800 mb-4">Available Exams</h2>
+        <!-- Student Dashboard -->
+        <section id="studentDashboard" class="hidden max-w-4xl mx-auto py-8 px-4">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center">Student Dashboard</h1>
 
-            <!-- Filters -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div class="form-group">
-                    <label for="subjectFilter" class="block text-sm font-medium text-gray-700">Filter by Subject:</label>
-                    <select id="subjectFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="">All Subjects</option>
-                    </select>
-                </div>
-                <div class="form-group" id="classLevelFilterGroup">
-                    <label for="classLevelFilter" class="block text-sm font-medium text-gray-700">Filter by Class Level:</label>
-                    <select id="classLevelFilter" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="">All Class Levels</option>
-                    </select>
-                </div>
-                <div class="flex items-end space-x-2">
-                    <button id="applyExamFilterBtn" class="btn btn-primary w-full">Apply Filters</button>
+            <!-- Student Performance Summary -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-10">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Your Performance Summary</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-700 mb-3">Recent Results</h3>
+                        <ul id="recentResultsList" class="space-y-3">
+                            <!-- Recent results will be loaded here -->
+                            <li class="text-gray-500">No recent exam results.</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
-            <div id="examsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Exam cards will be loaded here -->
-                <p id="noExamsMessage" class="col-span-full text-center text-gray-500 hidden">No exams available based on current filters.</p>
+            <!-- Available Exams for Student -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Available Exams</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white rounded-lg shadow-md">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-200">
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Title</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Subject</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Class Level</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Type</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Duration</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentExamsTableBody">
+                            <!-- Student exams will be loaded here -->
+                            <tr><td colspan="6" class="text-center py-4 text-gray-500">No exams available for you.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
     </main>
 
-    <footer class="bg-gray-800 text-white text-center p-4 mt-8">
-        <p>&copy; 2024 SNA CBT System. All rights reserved.</p>
+    <footer class="text-center py-6 text-gray-600 text-sm">
+        <p>&copy; 2025 SNA CBT System. All rights reserved.</p>
     </footer>
 
-    <!-- Feather Icons -->
-    <script src="https://unpkg.com/feather-icons"></script>
     <script>
-        // --- Utility Functions ---
-        let currentUser = null; // Global variable to store current user data
-        let performanceChartInstance = null; // To hold the Chart.js instance
+        let currentUser; // Stores current user data
+        let performanceChart; // To hold the Chart.js instance
 
-        function showMessage(message, type = 'info') {
-            const messageDiv = document.getElementById('pageMessage');
-            messageDiv.textContent = message;
-            messageDiv.className = `message ${type}-message`;
-            messageDiv.classList.remove('hidden');
-            setTimeout(() => messageDiv.classList.add('hidden'), 5000);
-        }
-
+        // Utility function to fetch data from API with authentication and error handling
         async function fetchApi(url, options = {}) {
             try {
-                const response = await fetch(url, { credentials: 'include', ...options });
-                // If the response is not OK and it's a 401 Unauthorized, handle redirection
-                if (!response.ok && response.status === 401) {
-                    console.warn("Unauthorized access, redirecting to login.");
-                    window.location.href = '/login.html';
-                    return null; // Prevent further processing
-                }
+                const response = await fetch(url, {
+                    ...options,
+                    credentials: 'include' // Ensure cookies are sent
+                });
                 const data = await response.json();
                 if (!response.ok) {
-                    throw new Error(data.error || 'Something went wrong.');
+                    throw new Error(data.error || `API call to ${url} failed.`);
                 }
                 return data;
             } catch (error) {
-                console.error(`Error fetching ${url}:`, error);
-                // Only show message if it's not the 401 redirect handled above
-                if (!error.message.includes("Unauthorized")) {
-                    showMessage(`Error: ${error.message}`, 'error');
-                }
-                return null;
+                console.error("Fetch API error:", error);
+                document.getElementById('errorMessage').textContent = `Error: ${error.message}`;
+                document.getElementById('errorMessage').classList.remove('hidden');
+                throw error;
             }
         }
 
+        /**
+         * Dynamically builds navigation links for the header based on user roles.
+         * @param {object} user - The current authenticated user object.
+         */
+        function buildNavigation(user) {
+            const navLinksContainer = document.getElementById('navLinksContainer');
+            const mobileMenu = document.getElementById('mobile-menu');
+            navLinksContainer.innerHTML = ''; // Clear existing links
+            mobileMenu.innerHTML = ''; // Clear existing mobile links
+
+            const links = [
+                { text: 'Dashboard', href: '/dashboard.html', roles: ['student', 'teacher', 'admin'] },
+                { text: 'Create Exam', href: '/create-exam.html', roles: ['teacher', 'admin'] },
+                { text: 'Manage Users', href: '/manage-users.html', roles: ['admin'] },
+                { text: 'Register User', href: '/registration.html', roles: ['admin'] },
+                { text: 'Manage Subjects', href: '/manage-subjects.html', roles: ['admin'] },
+                { text: 'Manage Class Levels', href: '/manage-class-levels.html', roles: ['admin'] },
+                { text: 'Manage Classes', href: '/manage-classes.html', roles: ['admin'] },
+                { text: 'Student Reports', href: '/admin-reports.html', roles: ['admin', 'teacher'] },
+                { text: 'Exam Results', href: '/results.html', roles: ['student', 'teacher', 'admin'] },
+            ];
+
+            links.forEach(link => {
+                const shouldDisplay = link.roles.some(role => {
+                    if (role === 'admin') return user.is_admin;
+                    return user.role === role;
+                });
+
+                if (shouldDisplay) {
+                    // Desktop link
+                    const listItem = document.createElement('li');
+                    const anchor = document.createElement('a');
+                    anchor.href = link.href;
+                    anchor.textContent = link.text;
+                    anchor.classList.add('nav-link');
+                    if (window.location.pathname === link.href) {
+                        anchor.classList.add('active');
+                    }
+                    listItem.appendChild(anchor);
+                    navLinksContainer.appendChild(listItem);
+
+                    // Mobile link
+                    const mobileAnchor = document.createElement('a');
+                    mobileAnchor.href = link.href;
+                    mobileAnchor.textContent = link.text;
+                    mobileAnchor.classList.add('nav-link');
+                    if (window.location.pathname === link.href) {
+                        mobileAnchor.classList.add('active');
+                    }
+                    mobileMenu.appendChild(mobileAnchor);
+                }
+            });
+
+            // Add logout link
+            const logoutListItem = document.createElement('li');
+            const logoutLink = document.createElement('a');
+            logoutLink.href = '#';
+            logoutLink.textContent = 'Logout';
+            logoutLink.classList.add('nav-link');
+            logoutLink.addEventListener('click', async (e) => {
+                e.preventDefault();
+                try {
+                    await fetchApi('/api/users/logout', { method: 'POST' });
+                } catch (error) {
+                    console.error('Logout failed:', error);
+                } finally {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    window.location.href = '/login.html';
+                }
+            });
+            logoutListItem.appendChild(logoutLink);
+            navLinksContainer.appendChild(logoutListItem);
+
+            const mobileLogoutLink = document.createElement('a');
+            mobileLogoutLink.href = '#';
+            mobileLogoutLink.textContent = 'Logout';
+            mobileLogoutLink.classList.add('nav-link');
+            mobileLogoutLink.addEventListener('click', async (e) => {
+                e.preventDefault();
+                try {
+                    await fetchApi('/api/users/logout', { method: 'POST' });
+                } catch (error) {
+                    console.error('Logout failed:', error);
+                } finally {
+                    localStorage.clear();
+                    sessionStorage.clear();
+                    window.location.href = '/login.html';
+                }
+            });
+            mobileMenu.appendChild(mobileLogoutLink);
+
+            feather.replace(); // Replace icons after adding new elements
+        }
+
+        /**
+         * Fetches current user data from the backend.
+         * Used for authentication and to determine navigation links.
+         */
         async function loadUserData() {
             try {
-                const user = await fetchApi('/api/users/me');
-                if (user) {
-                    currentUser = user;
-                    // Populate user info
-                    document.getElementById('usernameDisplay').textContent = user.username;
-                    document.getElementById('userRoleDisplay').textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
-                    document.getElementById('userFullNameDisplay').textContent = `Full Name: ${user.full_name || 'N/A'}`; // Display full name
-                    if (user.class_level_name) {
-                        document.getElementById('userClassLevelDisplay').textContent = `Class Level: ${user.class_level_name}`;
-                    } else {
-                        document.getElementById('userClassLevelDisplay').textContent = `Class Level: Not Assigned`;
-                    }
-                    if (user.admission_number) {
-                        document.getElementById('userAdmissionNumberDisplay').textContent = `Admission No.: ${user.admission_number}`;
-                    } else {
-                        document.getElementById('userAdmissionNumberDisplay').textContent = `Admission No.: N/A`;
-                    }
-                    // Display Department if available
-                    const userDepartmentDisplay = document.getElementById('userDepartmentDisplay');
-                    if (user.department) {
-                        userDepartmentDisplay.textContent = `Department: ${user.department}`;
-                        userDepartmentDisplay.classList.remove('hidden'); // Ensure it's visible
-                    } else {
-                        userDepartmentDisplay.classList.add('hidden'); // Hide if no department
-                    }
-
-                    populateNavLinks(currentUser, 'navLinks');
-                    populateNavLinks(currentUser, 'mobileNavLinks');
-
-                    // Show/hide admin stats card ONLY for admin
-                    if (currentUser.is_admin) {
-                        document.getElementById('adminStatsCard').classList.remove('hidden');
-                        await loadAdminStats();
-                    } else {
-                        document.getElementById('adminStatsCard').classList.add('hidden');
-                    }
-
-                    // Show/hide performance graph for students
-                    if (currentUser.role === 'student') {
-                        document.getElementById('performanceGraphSection').classList.remove('hidden');
-                        await loadUserPerformanceGraph();
-                    } else {
-                        document.getElementById('performanceGraphSection').classList.add('hidden');
-                    }
-
-                    // Hide class level filter for students
-                    if (currentUser.role === 'student') {
-                        document.getElementById('classLevelFilterGroup').classList.add('hidden');
-                    } else {
-                        document.getElementById('classLevelFilterGroup').classList.remove('hidden');
-                    }
-
-                    return currentUser;
-                } else {
-                    // If user data cannot be loaded (e.g., not authenticated), fetchApi already handled redirect
+                const response = await fetch('/api/users/me', { credentials: 'include' });
+                if (!response.ok) {
+                    // If not authenticated, redirect to login
+                    window.location.href = '/login.html';
                     return null;
                 }
+                currentUser = await response.json();
+                buildNavigation(currentUser);
+                return currentUser;
             } catch (error) {
-                console.error("Failed to load user data:", error);
-                // If there's a network error or other critical issue, redirect to login
+                console.error("Error loading user data:", error);
+                // If there's an error fetching user data, assume not logged in or session expired
                 window.location.href = '/login.html';
                 return null;
             }
         }
 
-        function populateNavLinks(user, containerId) {
-            const container = document.getElementById(containerId);
-            container.innerHTML = ''; // Clear existing
-
-            const navLinks = [
-                { text: 'Dashboard', href: '/dashboard.html', roles: ['student', 'teacher', 'admin'], icon: 'home' },
-                { text: 'Create Exam', href: '/create-exam.html', roles: ['teacher', 'admin'], icon: 'plus-square' },
-                { text: 'Manage Users', href: '/manage-users.html', roles: ['admin'], icon: 'users' },
-                { text: 'Register User', href: '/registration.html', roles: ['admin'], icon: 'user-plus' },
-                { text: 'Manage Subjects', href: '/manage-subjects.html', roles: ['admin'], icon: 'book' },
-                { text: 'Manage Class Levels', href: '/manage-class-levels.html', roles: ['admin'], icon: 'layers' },
-                { text: 'Manage Classes', href: '/manage-classes.html', roles: ['admin'], icon: 'grid' },
-                { text: 'Student Reports', href: '/admin-reports.html', roles: ['admin', 'teacher'], icon: 'bar-chart-2' },
-                { text: 'Exam Results', href: '/results.html', roles: ['student', 'teacher', 'admin'], icon: 'clipboard' },
-            ];
-
-            navLinks.forEach(link => {
-                const shouldDisplay = link.roles.some(role => (role === 'admin' ? user.is_admin : user.role === role));
-                if (shouldDisplay) {
-                    const linkEl = document.createElement('li');
-                    linkEl.innerHTML = `<a href="${link.href}" class="text-gray-500 hover:bg-gray-100 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium flex items-center">
-                                            <i data-feather="${link.icon}" class="w-4 h-4 mr-2"></i> ${link.text}
-                                        </a>`;
-                    container.appendChild(linkEl);
-                }
-            });
-
-            // Logout Button
-            const logoutBtn = document.createElement('li');
-            logoutBtn.innerHTML = `<button id="logoutBtn-${containerId}" class="w-full md:w-auto bg-red-500 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-red-600 flex items-center justify-center">
-                                        <i data-feather="log-out" class="w-4 h-4 mr-2"></i> Logout
-                                    </button>`;
-            container.appendChild(logoutBtn);
-            document.getElementById(`logoutBtn-${containerId}`).addEventListener('click', handleLogout);
-
-            // Call feather.replace() after all icons are added to the DOM
-            if (typeof feather !== 'undefined') { // Check if feather is loaded
-                feather.replace();
-            }
-        }
-
-        async function handleLogout() {
-            try {
-                const response = await fetch('/api/users/logout', { method: 'POST', credentials: 'include' });
-                if (response.ok) {
-                    window.location.href = '/login.html';
-                } else {
-                    const errorData = await response.json();
-                    showMessage(errorData.error || 'Failed to logout.', 'error');
-                }
-            } catch (error) {
-                console.error("Logout error:", error);
-                showMessage("Network error during logout.", 'error');
-            }
-        }
-
+        /**
+         * Fetches and displays admin statistics.
+         */
         async function loadAdminStats() {
             try {
-                const [users, exams, subjects, classLevels, classes] = await Promise.all([
-                    fetchApi('/api/users?role='), // Fetch all users
-                    fetchApi('/api/exams'), // Fetch all exams
-                    fetchApi('/api/exams/config/subjects'), // Fetch all subjects
-                    fetchApi('/api/exams/config/class-levels'), // Fetch all class levels
-                    fetchApi('/api/classes') // Assuming you have a /api/classes endpoint
-                ]);
-
-                document.getElementById('adminTotalUsers').textContent = users ? users.length : 0;
-                document.getElementById('adminTotalExams').textContent = exams ? exams.length : 0;
-                document.getElementById('adminTotalSubjects').textContent = subjects ? subjects.length : 0;
-                document.getElementById('adminTotalClassLevels').textContent = classLevels ? classLevels.length : 0;
-                document.getElementById('adminTotalClasses').textContent = classes ? classes.length : 0;
-
+                // Assuming /api/admin/stats exists and provides these general stats
+                const stats = await fetchApi('/api/admin/stats');
+                document.getElementById('adminTotalUsers').textContent = stats.totalUsers || 0;
+                document.getElementById('adminTotalSubjects').textContent = stats.totalSubjects || 0;
+                document.getElementById('adminTotalExams').textContent = stats.totalExams || 0;
+                document.getElementById('adminTotalClasses').textContent = stats.totalClassLevels || 0;
             } catch (error) {
                 console.error("Error loading admin stats:", error);
-                showMessage("Failed to load admin statistics.", 'error');
+                document.getElementById('errorMessage').textContent = `Error loading admin stats: ${error.message}`;
+                document.getElementById('errorMessage').classList.remove('hidden');
             }
         }
 
-        async function loadUserPerformanceGraph() {
+        /**
+         * Fetches and displays teacher statistics.
+         */
+        async function loadTeacherStats() {
             try {
-                const results = await fetchApi(`/api/exam-results/my-results`);
-                if (results && results.length > 0) {
-                    const labels = results.map(r => r.exam_title);
-                    const scores = results.map(r => r.score);
+                // Call the new teacher-specific stats endpoint
+                const stats = await fetchApi('/api/exams/teacher-stats');
+                document.getElementById('teacherTotalExams').textContent = stats.totalExams || 0;
+                document.getElementById('teacherTotalStudentsTaken').textContent = stats.totalStudentsTaken || 0;
+                document.getElementById('teacherTotalSubmissions').textContent = stats.totalSubmissions || 0;
+                // Ensure averageScore is a number before calling toFixed
+                document.getElementById('teacherAverageScore').textContent = `${parseFloat(stats.averageScore || 0).toFixed(2)}%`;
+            } catch (error) {
+                console.error("Error loading teacher stats:", error);
+                document.getElementById('errorMessage').textContent = `Error loading teacher stats: ${error.message}`;
+                document.getElementById('errorMessage').classList.remove('hidden');
+            }
+        }
 
-                    const ctx = document.getElementById('performanceChart').getContext('2d');
+        /**
+         * Fetches subjects and populates the filter dropdowns.
+         * @param {string} selectId - The ID of the select element to populate.
+         */
+        async function fetchSubjectsForFilter(selectId) {
+            const selectElement = document.getElementById(selectId);
+            selectElement.innerHTML = '<option value="">All Subjects</option>'; // Default option
+            try {
+                const subjects = await fetchApi('/api/exams/config/subjects');
+                subjects.forEach(subject => {
+                    selectElement.innerHTML += `<option value="${subject.subject_id}">${subject.name}</option>`;
+                });
+            } catch (error) {
+                console.error("Error fetching subjects for filter:", error);
+            }
+        }
 
-                    if (performanceChartInstance) {
-                        performanceChartInstance.destroy(); // Destroy existing chart if it exists
+        /**
+         * Fetches class levels and populates the filter dropdowns.
+         * @param {string} selectId - The ID of the select element to populate.
+         */
+        async function fetchClassLevelsForFilter(selectId) {
+            const selectElement = document.getElementById(selectId);
+            selectElement.innerHTML = '<option value="">All Class Levels</option>'; // Default option
+            try {
+                const classLevels = await fetchApi('/api/exams/config/class-levels');
+                classLevels.forEach(level => {
+                    selectElement.innerHTML += `<option value="${level.level_id}">${level.level_name}</option>`;
+                });
+            } catch (error) {
+                console.error("Error fetching class levels for filter:", error);
+            }
+        }
+
+        /**
+         * Loads available exams for Admin/Teacher view based on filters.
+         * @param {boolean} isTeacherView - True if loading for teacher's own exams.
+         */
+        async function loadExams(isTeacherView = false) {
+            const examsTableBody = isTeacherView ? document.getElementById('teacherExamsTableBody') : document.getElementById('examsTableBody');
+            examsTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-gray-500">Loading exams...</td></tr>';
+
+            const subjectId = isTeacherView ? document.getElementById('teacherSubjectFilter').value : document.getElementById('subjectFilter').value;
+            const classLevelId = isTeacherView ? document.getElementById('teacherClassLevelFilter').value : document.getElementById('classLevelFilter').value;
+
+            let url = '/api/exams?';
+            const params = new URLSearchParams();
+            if (subjectId) params.append('subject_id', subjectId);
+            if (classLevelId) params.append('class_level_id', classLevelId);
+
+            if (isTeacherView && currentUser) {
+                params.append('created_by', currentUser.id); // Filter by current teacher's ID
+            }
+
+            url += params.toString();
+
+            try {
+                const exams = await fetchApi(url);
+                examsTableBody.innerHTML = ''; // Clear loading message
+
+                if (!exams || exams.length === 0) {
+                    examsTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-gray-500">No exams available with current filters${isTeacherView ? ' created by you.' : '.'}</td></tr>`;
+                    return;
+                }
+
+                exams.forEach(exam => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50';
+
+                    // Determine exam status based on current time and exam times
+                    const now = new Date();
+                    const startTime = exam.start_time ? new Date(exam.start_time) : null;
+                    const endTime = exam.end_time ? new Date(exam.end_time) : null;
+
+                    let statusText = '';
+                    let statusClass = '';
+
+                    if (exam.is_locked) {
+                        statusText = 'Locked';
+                        statusClass = 'bg-red-100 text-red-800';
+                    } else if (startTime && now < startTime) {
+                        statusText = 'Upcoming';
+                        statusClass = 'bg-yellow-100 text-yellow-800';
+                    } else if (endTime && now > endTime) {
+                        statusText = 'Ended';
+                        statusClass = 'bg-gray-100 text-gray-800';
+                    } else {
+                        statusText = 'Active';
+                        statusClass = 'bg-green-100 text-green-800';
                     }
 
-                    performanceChartInstance = new Chart(ctx, {
-                        type: 'line',
+                    row.innerHTML = `
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.title}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.subject_name || 'N/A'}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.class_level_name || 'N/A'}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.exam_type}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.duration_minutes} mins</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${statusClass}">
+                                ${statusText}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-sm text-gray-700">
+                            <a href="/edit-exam.html?examId=${exam.exam_id}" class="text-indigo-600 hover:text-indigo-900 mr-3" title="Edit Exam">
+                                <i data-feather="edit" class="w-5 h-5 inline-block"></i>
+                            </a>
+                            <button type="button" class="text-red-600 hover:text-red-900 delete-exam-btn" data-exam-id="${exam.exam_id}" title="Delete Exam">
+                                <i data-feather="trash-2" class="w-5 h-5 inline-block"></i>
+                            </button>
+                        </td>
+                    `;
+                    examsTableBody.appendChild(row);
+                });
+                feather.replace(); // Replace icons after adding new elements
+            } catch (error) {
+                console.error("Error loading exams:", error);
+                examsTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Failed to load exams.</td></tr>';
+            }
+        }
+
+        /**
+         * Handles deleting an exam.
+         * @param {string} examId - The ID of the exam to delete.
+         */
+        async function handleDeleteExam(examId) {
+            // Replaced alert/confirm with custom modals
+            const confirmed = await showConfirmation('Are you sure you want to delete this exam? This action cannot be undone.');
+            if (!confirmed) {
+                return;
+            }
+            try {
+                await fetchApi(`/api/exams/${examId}`, { method: 'DELETE' });
+                showAlert('Exam deleted successfully!', 'Success');
+                // Reload exams based on the current view (admin or teacher)
+                if (currentUser.is_admin) {
+                    await loadExams(false);
+                } else if (currentUser.role === 'teacher') {
+                    await loadExams(true);
+                }
+            } catch (error) {
+                console.error('Error deleting exam:', error);
+                showAlert('Failed to delete exam: ' + error.message, 'Error');
+            }
+        }
+
+        /**
+         * Loads available exams for Student view.
+         */
+        async function loadStudentExams() {
+            const studentExamsTableBody = document.getElementById('studentExamsTableBody');
+            studentExamsTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-gray-500">Loading exams...</td></tr>';
+            try {
+                // Corrected API endpoint for student available exams
+                const exams = await fetchApi(`/api/exams/available-for-student/${currentUser.id}`);
+                studentExamsTableBody.innerHTML = ''; // Clear loading message
+
+                if (exams.length === 0) {
+                    studentExamsTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-gray-500">No exams currently available for you.</td></tr>';
+                    return;
+                }
+
+                exams.forEach(exam => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 last:border-b-0 hover:bg-gray-50';
+
+                    // Determine status for student view
+                    let statusText = 'Start Exam';
+                    let statusClass = 'bg-indigo-500 hover:bg-indigo-600';
+                    let actionDisabled = false;
+
+                    const now = new Date();
+                    const startTime = exam.start_time ? new Date(exam.start_time) : null;
+                    const endTime = exam.end_time ? new Date(exam.end_time) : null;
+
+                    if (exam.is_locked) {
+                        statusText = 'Locked by Admin';
+                        statusClass = 'bg-red-500 cursor-not-allowed';
+                        actionDisabled = true;
+                    } else if (startTime && now < startTime) {
+                        statusText = `Starts ${new Date(startTime).toLocaleString()}`;
+                        statusClass = 'bg-yellow-500 cursor-not-allowed';
+                        actionDisabled = true;
+                    } else if (endTime && now > endTime && exam.has_submitted && new Date(exam.exam_version_timestamp) <= new Date(exam.last_submission_version)) {
+                        // Exam ended AND submitted AND not updated since last submission
+                        statusText = 'Taken';
+                        statusClass = 'bg-gray-500 cursor-not-allowed';
+                        actionDisabled = true;
+                    } else if (exam.has_submitted && new Date(exam.exam_version_timestamp) > new Date(exam.last_submission_version)) {
+                        // Exam submitted but updated since, so it's a retake
+                        statusText = 'Retake Exam';
+                        statusClass = 'bg-purple-500 hover:bg-purple-600';
+                        actionDisabled = false;
+                    } else if (endTime && now > endTime) {
+                        // Exam ended, but not submitted or is retakable
+                        statusText = 'Exam Ended'; // Can still be started if not submitted, but will immediately end
+                        statusClass = 'bg-gray-500 cursor-not-allowed';
+                        actionDisabled = true; // Prevent starting if already ended and not retakable
+                    }
+
+
+                    row.innerHTML = `
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.title}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.subject_name || 'N/A'}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.class_level_name || 'N/A'}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.exam_type}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">${exam.duration_minutes} mins</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">
+                            <a href="/exam.html?examId=${exam.exam_id}"
+                                class="text-white py-1 px-3 rounded-md transition duration-300 text-xs flex items-center justify-center ${statusClass} ${actionDisabled ? 'pointer-events-none opacity-50' : ''}"
+                                ${actionDisabled ? 'aria-disabled="true"' : ''}>
+                                <i data-feather="play" class="w-4 h-4 mr-1"></i> ${statusText}
+                            </a>
+                        </td>
+                    `;
+                    studentExamsTableBody.appendChild(row);
+                });
+                feather.replace();
+            } catch (error) {
+                console.error("Error loading student exams:", error);
+                studentExamsTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-red-500">Failed to load exams.</td></tr>';
+            }
+        }
+
+        /**
+         * Loads and displays the student's performance summary and recent results.
+         */
+        async function loadStudentPerformance() {
+            const recentResultsList = document.getElementById('recentResultsList');
+            recentResultsList.innerHTML = '<li class="text-gray-500">Loading recent results...</li>';
+
+            try {
+                // Corrected API endpoint for student's own results
+                const results = await fetchApi(`/api/exam-results/my-results`);
+                recentResultsList.innerHTML = ''; // Clear loading message
+
+                if (results.length === 0) {
+                    recentResultsList.innerHTML = '<li class="text-gray-500">No recent exam results.</li>';
+                } else {
+                    // Sort results by submission_date descending
+                    results.sort((a, b) => new Date(b.submission_date) - new Date(a.submission_date));
+
+                    // Take top 5 recent results for the list
+                    results.slice(0, 5).forEach(result => {
+                        const listItem = document.createElement('li');
+                        listItem.className = 'flex justify-between items-center bg-gray-50 p-3 rounded-md shadow-sm';
+                        listItem.innerHTML = `
+                            <span class="text-gray-700 font-medium">${result.exam_title}</span>
+                            <span class="text-indigo-600 font-semibold">${result.score.toFixed(1)}%</span>
+                            <a href="/results.html?resultId=${result.result_id}" class="text-blue-500 hover:underline text-sm">View Details</a>
+                        `;
+                        recentResultsList.appendChild(listItem);
+                    });
+
+                    // Prepare data for the performance chart
+                    const chartLabels = [];
+                    const chartData = [];
+                    // Use all results for the chart, or a reasonable subset if there are many
+                    results.forEach(result => {
+                        chartLabels.push(result.exam_title);
+                        chartData.push(result.score);
+                    });
+
+                    const ctx = document.getElementById('performanceChart').getContext('2d');
+                    if (performanceChart) {
+                        performanceChart.destroy(); // Destroy existing chart if it exists
+                    }
+                    performanceChart = new Chart(ctx, {
+                        type: 'bar',
                         data: {
-                            labels: labels,
+                            labels: chartLabels,
                             datasets: [{
-                                label: 'Your Score (%)',
-                                data: scores,
-                                borderColor: 'rgb(75, 192, 192)',
-                                tension: 0.1,
-                                fill: false
+                                label: 'Score (%)',
+                                data: chartData,
+                                backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                                borderColor: 'rgba(75, 192, 192, 1)',
+                                borderWidth: 1
                             }]
                         },
                         options: {
@@ -381,184 +807,111 @@
                             scales: {
                                 y: {
                                     beginAtZero: true,
-                                    max: 100,
-                                    title: {
-                                        display: true,
-                                        text: 'Score (%)'
-                                    }
+                                    max: 100
                                 }
                             },
                             plugins: {
                                 legend: {
-                                    display: true,
-                                    position: 'top',
-                                },
-                                title: {
-                                    display: false,
-                                    text: 'Your Recent Exam Performance'
+                                    display: false
                                 }
                             }
                         }
                     });
-                } else {
-                    document.getElementById('performanceGraphSection').innerHTML = '<p class="text-center text-gray-500">No exam results available to display performance graph.</p>';
                 }
             } catch (error) {
-                console.error("Error loading user performance graph:", error);
-                showMessage("Failed to load performance graph.", 'error');
+                console.error("Error loading student performance:", error);
+                recentResultsList.innerHTML = '<li class="text-red-500">Failed to load performance data.</li>';
+                // Clear chart if there's an error
+                if (performanceChart) {
+                    performanceChart.destroy();
+                }
             }
         }
 
-        async function loadSubjectsFilter() {
-            try {
-                const subjects = await fetchApi('/api/exams/config/subjects');
-                const subjectFilter = document.getElementById('subjectFilter');
-                subjectFilter.innerHTML = '<option value="">All Subjects</option>';
-                if (subjects) {
-                    subjects.forEach(subject => {
-                        const option = document.createElement('option');
-                        option.value = subject.subject_id;
-                        option.textContent = subject.name;
-                        subjectFilter.appendChild(option);
-                    });
-                }
-            } catch (error) {
-                console.error("Error loading subjects for filter:", error);
-                showMessage("Failed to load subjects filter.", 'error');
+        // --- Modals (Alert/Confirmation) ---
+        let confirmPromiseResolve;
+
+        function showAlert(message, title = "Alert") {
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('alertDialog').style.display = 'flex';
+        }
+
+        function showConfirmation(message) {
+            document.getElementById('confirmationMessage').textContent = message;
+            document.getElementById('confirmationModal').style.display = 'flex';
+            return new Promise(resolve => {
+                confirmPromiseResolve = resolve;
+            });
+        }
+
+        function confirmAction(result) {
+            closeModal('confirmationModal');
+            if (confirmPromiseResolve) {
+                confirmPromiseResolve(result);
+                confirmPromiseResolve = null;
             }
         }
 
-        async function loadClassLevelsFilter() {
-            try {
-                const classLevels = await fetchApi('/api/exams/config/class-levels');
-                const classLevelFilter = document.getElementById('classLevelFilter');
-                classLevelFilter.innerHTML = '<option value="">All Class Levels</option>';
-                if (classLevels) {
-                    classLevels.forEach(level => {
-                        const option = document.createElement('option');
-                        option.value = level.level_id;
-                        option.textContent = level.level_name;
-                        classLevelFilter.appendChild(option);
-                    });
-                }
-            } catch (error) {
-                console.error("Error loading class levels for filter:", error);
-                showMessage("Failed to load class levels filter.", 'error');
-            }
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
         }
 
-        async function loadAvailableExams() {
-            const examsListDiv = document.getElementById('examsList');
-            const noExamsMessage = document.getElementById('noExamsMessage');
-            examsListDiv.innerHTML = ''; // Clear previous exams
-            noExamsMessage.classList.add('hidden'); // Hide no exams message initially
 
-            const subjectId = document.getElementById('subjectFilter').value;
-            const classLevelId = document.getElementById('classLevelFilter').value;
-
-            let url = `/api/exams?`;
-            const params = new URLSearchParams();
-            if (subjectId) params.append('subject_id', subjectId);
-            if (classLevelId) params.append('class_level_id', classLevelId);
-            // If current user is a student, automatically filter by their class level
-            if (currentUser && currentUser.role === 'student' && currentUser.class_level_id) {
-                params.append('class_level_id', currentUser.class_level_id);
-            }
-            url += params.toString();
-
-            try {
-                const exams = await fetchApi(url);
-                if (exams && exams.length > 0) {
-                    exams.forEach(exam => {
-                        const examCard = document.createElement('div');
-                        examCard.className = 'bg-white p-6 rounded-xl shadow-md interactive-card';
-                        examCard.innerHTML = `
-                            <h3 class="text-lg font-semibold text-gray-900 mb-2">${exam.title}</h3>
-                            <p class="text-gray-600 text-sm">Subject: ${exam.subject_name || 'N/A'}</p>
-                            <p class="text-gray-600 text-sm">Class: ${exam.class_level_name || 'N/A'}</p>
-                            <p class="text-gray-600 text-sm">Type: ${exam.exam_type || 'N/A'}</p>
-                            <p class="text-gray-600 text-sm">Duration: ${exam.duration_minutes} mins</p>
-                            <p class="text-gray-600 text-sm">Term: ${exam.term || 'N/A'} | Session: ${exam.session || 'N/A'}</p>
-                            <p class="text-gray-600 text-sm">Status: ${exam.is_locked ? '<span class="text-red-500">Locked</span>' : '<span class="text-green-500">Available</span>'}</p>
-                            <div class="mt-4 flex justify-end space-x-2">
-                                ${currentUser && (currentUser.is_admin || currentUser.role === 'teacher') ? `
-                                    <button onclick="window.location.href='/create-exam.html?examId=${exam.exam_id}'" class="bg-blue-500 text-white px-3 py-1 rounded-md text-sm hover:bg-blue-600">Edit</button>
-                                    <button data-exam-id="${exam.exam_id}" class="delete-exam-btn bg-red-500 text-white px-3 py-1 rounded-md text-sm hover:bg-red-600">Delete</button>
-                                ` : ''}
-                                ${currentUser && currentUser.role === 'student' && !exam.is_locked ? `
-                                    <button onclick="window.location.href='/exam.html?examId=${exam.exam_id}'" class="bg-indigo-600 text-white px-3 py-1 rounded-md text-sm hover:bg-indigo-700">Take Exam</button>
-                                ` : ''}
-                                ${currentUser && currentUser.role === 'student' ? `
-                                    <button onclick="window.location.href='/results.html?examId=${exam.exam_id}'" class="bg-purple-600 text-white px-3 py-1 rounded-md text-sm hover:bg-purple-700">View Result</button>
-                                ` : ''}
-                            </div>
-                        `;
-                        examsListDiv.appendChild(examCard);
-                    });
-                } else {
-                    noExamsMessage.classList.remove('hidden');
-                }
-            } catch (error) {
-                console.error("Error loading available exams:", error);
-                showMessage("Failed to load available exams.", 'error');
-            }
-        }
-
-        async function handleDeleteExam(examId) {
-            const confirmed = confirm('Are you sure you want to delete this exam? This action cannot be undone.');
-            if (!confirmed) {
-                return;
-            }
-
-            try {
-                const response = await fetch(`/api/exams/${examId}`, {
-                    method: 'DELETE',
-                    credentials: 'include'
-                });
-
-                if (response.ok) {
-                    showMessage('Exam deleted successfully!', 'success');
-                    await loadAvailableExams(); // Reload the list
-                } else {
-                    const errorData = await response.json();
-                    showMessage(errorData.error || 'Failed to delete exam.', 'error');
-                }
-            } catch (error) {
-                console.error('Error deleting exam:', error);
-                showMessage('Network error or failed to delete exam.', 'error');
-            }
-        }
-
+        // --- Initialize Dashboard ---
         async function initDashboard() {
-            const user = await loadUserData();
-            if (user) {
-                await loadSubjectsFilter();
-                await loadClassLevelsFilter();
-                await loadAvailableExams();
+            document.getElementById('loadingMessage').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('teacherDashboard').classList.add('hidden');
+            document.getElementById('studentDashboard').classList.add('hidden');
+            document.getElementById('errorMessage').classList.add('hidden'); // Hide any previous errors
 
-                document.getElementById('applyExamFilterBtn').addEventListener('click', async () => {
-                    await loadAvailableExams();
-                });
+            currentUser = await loadUserData(); // This also builds navigation
 
-                document.getElementById('subjectFilter').addEventListener('change', async () => {
-                    await loadAvailableExams();
-                });
+            if (currentUser) {
+                document.getElementById('loadingMessage').classList.add('hidden'); // Hide loading message
 
-                document.getElementById('classLevelFilter').addEventListener('change', async () => {
-                    await loadAvailableExams();
-                });
+                if (currentUser.is_admin) {
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                    await loadAdminStats(); // Load admin-specific stats
+                    await fetchSubjectsForFilter('subjectFilter');
+                    await fetchClassLevelsForFilter('classLevelFilter');
+                    await loadExams(false); // Load all exams for admin
 
-                // Event listener for the "View All Student Results" button (for Admin/Teacher)
-                document.getElementById('viewAllStudentResultsBtn').addEventListener('click', () => {
-                    window.location.href = '/results.html'; // Navigate to results.html without specific ID to show all
-                });
+                    document.getElementById('applyFilterBtn').addEventListener('click', () => loadExams(false));
+                    document.getElementById('clearFilterBtn').addEventListener('click', () => {
+                        document.getElementById('subjectFilter').value = '';
+                        document.getElementById('classLevelFilter').value = '';
+                        loadExams(false);
+                    });
 
-                document.addEventListener('click', (event) => {
-                    if (event.target.closest('.delete-exam-btn')) {
-                        handleDeleteExam(event.target.closest('.delete-exam-btn').dataset.examId);
-                    }
-                });
-                
+                    document.getElementById('viewAllStudentResultsBtn').addEventListener('click', () => {
+                        window.location.href = '/results.html';
+                    });
+
+                } else if (currentUser.role === 'teacher') {
+                    document.getElementById('teacherDashboard').classList.remove('hidden'); // Show teacher dashboard
+                    await loadTeacherStats(); // Load teacher-specific stats
+                    await fetchSubjectsForFilter('teacherSubjectFilter'); // Use teacher-specific filters
+                    await fetchClassLevelsForFilter('teacherClassLevelFilter'); // Use teacher-specific filters
+                    await loadExams(true); // Load exams created by this teacher
+
+                    document.getElementById('teacherApplyFilterBtn').addEventListener('click', () => loadExams(true));
+                    document.getElementById('teacherClearFilterBtn').addEventListener('click', () => {
+                        document.getElementById('teacherSubjectFilter').value = '';
+                        document.getElementById('teacherClassLevelFilter').value = '';
+                        loadExams(true);
+                    });
+
+                    document.getElementById('teacherViewAllStudentResultsBtn').addEventListener('click', () => {
+                        window.location.href = '/results.html'; // Teachers can view all results
+                    });
+
+                } else if (currentUser.role === 'student') {
+                    document.getElementById('studentDashboard').classList.remove('hidden');
+                    await loadStudentPerformance();
+                    await loadStudentExams();
+                }
                 // Mobile menu toggle
                 document.getElementById('mobile-menu-button').addEventListener('click', () => {
                     document.getElementById('mobile-menu').classList.toggle('hidden');
@@ -570,6 +923,13 @@
                 if (typeof feather !== 'undefined') {
                     feather.replace();
                 }
+
+                // Event listener for delete buttons (delegated to document for dynamic elements)
+                document.addEventListener('click', (event) => {
+                    if (event.target.closest('.delete-exam-btn')) {
+                        handleDeleteExam(event.target.closest('.delete-exam-btn').dataset.examId);
+                    }
+                });
             }
         }
 

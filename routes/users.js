@@ -72,6 +72,7 @@ const transporter = nodemailer.createTransport({
     }
 });
 
+
 // Middleware to ensure only admins or teachers can access certain routes
 const isAdminOrTeacher = (req, res, next) => {
   if (!req.user || (!req.user.is_admin && req.user.role !== 'teacher')) {
@@ -91,15 +92,18 @@ router.get("/me", auth, async (req, res) => {
             [userId]
         );
         if (result.rows.length === 0) {
-            return res.status(404).json({ error: "User not found." });
+            // This case should ideally be caught by auth middleware if user doesn't exist
+            // but good to have a fallback.
+            console.warn(`[API/users/me] User ID ${userId} not found in DB after authentication.`);
+            return res.status(404).json({ error: "User not found in database." });
         }
         res.json(result.rows[0]);
     } catch (error) {
-        console.error("Error fetching user profile:", error);
-        res.status(500).json({ error: "Failed to fetch user profile." });
+        // Enhanced logging for better debugging
+        console.error(`[API/users/me] Error fetching user profile for ID ${req.user ? req.user.id : 'N/A'}:`, error.message, error.stack);
+        res.status(500).json({ error: "Failed to fetch user profile due to server error." });
     }
 });
-
 // POST /api/users/register - Register a new user
 router.post("/register", upload.single('profile_picture'), async (req, res) => {
     // Added first_name, last_name, and department to destructuring
