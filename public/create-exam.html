@@ -245,6 +245,16 @@
       .btn {
         width: 100%;
       }
+      .option-group {
+        flex-wrap: wrap;
+      }
+      .option-group .btn {
+        width: auto;
+        flex-shrink: 0;
+      }
+      .form-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
 
     /* Professional Navbar Styling */
@@ -590,19 +600,19 @@
         try {
             const response = await fetch('/api/users/me', { credentials: 'include' });
             if (!response.ok) {
-                // Log the status and response text for debugging
-                const errorText = await response.text();
-                console.error(`Authentication check failed for /api/users/me: Status ${response.status}, Response: ${errorText}`);
-                // If not authenticated, redirect to login
+                console.error(`Authentication check failed: Status ${response.status}`);
                 window.location.href = '/login.html';
                 return null;
             }
             currentUser = await response.json();
-            buildNavigation(currentUser);
+            try {
+                buildNavigation(currentUser);
+            } catch (navError) {
+                console.error("Navigation build error (non-fatal):", navError);
+            }
             return currentUser;
         } catch (error) {
-            console.error("Network or parsing error during user data load for /api/users/me:", error);
-            // If there's an error fetching user data, assume not logged in or session expired
+            console.error("Network error during auth check:", error);
             window.location.href = '/login.html';
             return null;
         }
@@ -637,7 +647,7 @@
           <label for="sectionInstructions-${sectionCounter}">Section Instructions</label>
           <textarea id="sectionInstructions-${sectionCounter}" name="sectionInstructions" rows="3" placeholder="e.g., Choose the best option for each question."></textarea>
         </div>
-        <div id="questionsContainer-${sectionCounter}" class="questions-container mt-4">
+        <div id="questionsContainer-${sectionId}" class="questions-container mt-4">
           <!-- Questions will be added here -->
         </div>
         <button type="button" class="btn btn-info btn-sm add-question-btn mt-4" data-section-id="${sectionId}">
