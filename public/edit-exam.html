@@ -6,6 +6,8 @@
   <title>Edit Exam | CBT System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Feather Icons -->
+  <script src="https://unpkg.com/feather-icons"></script>
   <!-- TinyMCE CDN -->
   <script src="https://cdn.tiny.cloud/1/g8nuoxw6ixl013zg9i8zhvgj19xqtq9nrrq0s3trmuxd2qdu/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
   <style>
@@ -242,6 +244,16 @@
       }
       .btn {
         width: 100%;
+      }
+      .option-group {
+        flex-wrap: wrap;
+      }
+      .option-group .btn {
+        width: auto;
+        flex-shrink: 0;
+      }
+      .form-grid {
+        grid-template-columns: 1fr !important;
       }
     }
 
@@ -590,16 +602,19 @@
         try {
             const response = await fetch('/api/users/me', { credentials: 'include' });
             if (!response.ok) {
-                // If not authenticated, redirect to login
+                console.error(`Authentication check failed: Status ${response.status}`);
                 window.location.href = '/login.html';
                 return null;
             }
             currentUser = await response.json();
-            buildNavigation(currentUser);
+            try {
+                buildNavigation(currentUser);
+            } catch (navError) {
+                console.error("Navigation build error (non-fatal):", navError);
+            }
             return currentUser;
         } catch (error) {
-            console.error("Error loading user data:", error);
-            // If there's an error fetching user data, assume not logged in or session expired
+            console.error("Network error during auth check:", error);
             window.location.href = '/login.html';
             return null;
         }
